@@ -57,6 +57,7 @@ BENCHMARK = [
 
 
 def _by_name(result):
+    """Index a Brinson result's segments by segment name for assertions."""
     return {s.segment: s for s in result.segments}
 
 

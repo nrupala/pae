@@ -56,6 +56,7 @@ class BocSeries:
 
 
 def _get_json(url: str) -> Any:
+    """GET a Bank of Canada API URL with the module user agent and return the decoded JSON body; raise BocError wrapping any network or JSON decode failure."""
     req = urllib.request.Request(
         url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"}
     )
@@ -71,6 +72,7 @@ class BocAdapter:
     """Adapter for Bank of Canada Valet series (rates, yields, FX)."""
 
     def __init__(self, cache: DataCache | None = None) -> None:
+        """Create a Bank of Canada adapter using the given cache, or a new default DataCache when none is supplied."""
         self._cache = cache or DataCache()
 
     def get_series(self, series_name: str, recent: int | None = None) -> BocSeries:

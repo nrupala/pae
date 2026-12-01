@@ -93,6 +93,7 @@ _SAMPLE_PERIODS = 36
 
 
 def _synthetic_returns() -> dict[str, list[float]]:
+    """Generate the deterministic sample return series for every sample symbol using a fixed-seed random generator."""
     rng = random.Random(20261026)
     return {
         symbol: [round(rng.gauss(mu, sigma), 6) for _ in range(_SAMPLE_PERIODS)]
@@ -104,6 +105,7 @@ SAMPLE_RETURNS = _synthetic_returns()
 
 
 def _request(method: str, url: str, payload: dict | None = None) -> dict:
+    """Send one JSON HTTP request (method, URL, optional payload) and return the decoded JSON response body."""
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(
         url,
@@ -116,6 +118,7 @@ def _request(method: str, url: str, payload: dict | None = None) -> dict:
 
 
 def wait_healthy(base_url: str, timeout_s: float = 90.0) -> None:
+    """Poll a service's /health endpoint until it answers or the timeout expires, raising SystemExit on timeout."""
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         try:
@@ -129,6 +132,7 @@ def wait_healthy(base_url: str, timeout_s: float = 90.0) -> None:
 
 def append_record(entity_id: str, entity_type: str, content: dict,
                   change_summary: str, tags: list[str]) -> dict:
+    """Append one versioned record to the engine's version store, base64-encoding the content with the demo nonce, and return the store's response."""
     payload = {
         "entity_id": entity_id,
         "entity_type": entity_type,
@@ -143,6 +147,7 @@ def append_record(entity_id: str, entity_type: str, content: dict,
 
 
 def seed_engine() -> None:
+    """Seed the engine version store with the demo vault manifest, two holdings snapshots and a sample decision entry, then verify the snapshot and integrity chain."""
     print(f"Seeding engine version store at {ENGINE_URL} ...")
     wait_healthy(ENGINE_URL)
 
@@ -201,6 +206,7 @@ def seed_engine() -> None:
 
 
 def seed_analytics() -> None:
+    """Seed the analytics service with the Demo Portfolio and its sample holdings, skipping creation when that portfolio already exists."""
     print(f"Seeding analytics demo portfolio at {ANALYTICS_URL} ...")
     wait_healthy(ANALYTICS_URL)
 
@@ -227,6 +233,7 @@ def seed_analytics() -> None:
 
 
 def main() -> int:
+    """Seed the engine and, when PAE_ANALYTICS_URL is set, the analytics demo portfolio; return exit code 0."""
     seed_engine()
     if ANALYTICS_URL:
         seed_analytics()

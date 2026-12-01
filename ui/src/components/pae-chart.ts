@@ -75,6 +75,7 @@ const PALETTE = [
   '#fb7185', '#60a5fa', '#f97316', '#2dd4bf', '#e879f9',
 ];
 
+/** Escape a value for safe interpolation into HTML, encoding ampersands, angle brackets and double quotes. */
 function esc(s: string): string {
   return s
     .replace(/&/g, '&amp;')

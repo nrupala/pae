@@ -8,6 +8,7 @@
 //   - fixed coefficient stream 0xA5, 0xA6, ... (mirrors the test's rand seam)
 import { createHash } from 'node:crypto';
 
+/** Multiply two GF(256) elements by shift-and-reduce against the AES field polynomial (independent known-answer oracle). */
 function pmul(a, b) {
   let p = 0;
   a &= 0xff; b &= 0xff;
@@ -21,6 +22,7 @@ function pmul(a, b) {
   return p;
 }
 
+/** Evaluate a GF(256) polynomial at x by Horner's rule using pmul (known-answer oracle). */
 function horner(coeffs, x) {
   let r = 0;
   for (let i = coeffs.length - 1; i >= 0; i--) r = pmul(r, x) ^ coeffs[i];

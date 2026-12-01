@@ -209,6 +209,7 @@ class KnowledgeStore:
             return False
 
     def _init_schema(self) -> None:
+        """Create the pke_chunks and pke_meta tables if missing, migrate pre-encryption stores by adding the nonce column, create the sqlite-vec vector table when available, and record the schema version."""
         self._conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS pke_chunks (
@@ -409,6 +410,7 @@ class KnowledgeStore:
         return len(chunks)
 
     def _set_meta(self, key: str, value: str) -> None:
+        """Insert or replace one key/value row in the pke_meta table, committed as a single transaction."""
         with self._conn:
             self._conn.execute(
                 "INSERT OR REPLACE INTO pke_meta (key, value) VALUES (?, ?)",
@@ -621,7 +623,9 @@ class KnowledgeStore:
         self._conn.close()
 
     def __enter__(self) -> KnowledgeStore:
+        """Enter the context manager: return the knowledge store itself; its database connection stays open until __exit__ closes it."""
         return self
 
     def __exit__(self, *exc: Any) -> None:
+        """Exit the context manager: close the knowledge store's database connection."""
         self.close()

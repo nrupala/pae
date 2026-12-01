@@ -96,6 +96,7 @@ def db(tmp_path):
 
 @pytest.fixture()
 def portfolio_id(db: PAEDatabase) -> str:
+    """Return the id of the first portfolio in the seeded test database."""
     return db.get_portfolios()[0].id
 
 
@@ -112,6 +113,7 @@ async def _call(server: MCPServer, tool: str, args: dict[str, Any]) -> Any:
 
 
 def _structured(result: Any) -> dict[str, Any]:
+    """Assert an MCP call result carries structured content as a dict and return it."""
     assert result.structured_content is not None, "expected structured content"
     assert isinstance(result.structured_content, dict)
     return result.structured_content
@@ -122,6 +124,7 @@ def _structured(result: Any) -> dict[str, Any]:
 
 @pytest.mark.asyncio()
 async def test_tool_listing_has_all_tools(mcp_server: MCPServer) -> None:
+    """Check the MCP tool listing matches the expected tool names in order, consistent with TOOL_SPECS and TOOL_NAMES."""
     async with Client(mcp_server) as client:
         listing = await client.list_tools()
     names = [t.name for t in listing.tools]
@@ -132,6 +135,7 @@ async def test_tool_listing_has_all_tools(mcp_server: MCPServer) -> None:
 
 @pytest.mark.asyncio()
 async def test_every_tool_description_carries_disclosure(mcp_server: MCPServer) -> None:
+    """Check every tool in the MCP listing carries the disclosure text in its description."""
     async with Client(mcp_server) as client:
         listing = await client.list_tools()
     for tool in listing.tools:
@@ -143,6 +147,7 @@ async def test_every_tool_description_carries_disclosure(mcp_server: MCPServer) 
 
 @pytest.mark.asyncio()
 async def test_factor_decompose_matches_direct_call(mcp_server: MCPServer) -> None:
+    """Check the factor_decompose MCP tool returns the same alpha, R-squared and exposures as a direct decompose call on the same data."""
     rng = np.random.default_rng(7)
     portfolio_returns = [float(x) for x in rng.normal(0.008, 0.04, 60)]
     factor_returns = {
@@ -173,6 +178,7 @@ async def test_factor_decompose_matches_direct_call(mcp_server: MCPServer) -> No
 
 @pytest.mark.asyncio()
 async def test_factor_decompose_rejects_bad_input(mcp_server: MCPServer) -> None:
+    """Check factor_decompose with mismatched input lengths returns an error result without a traceback."""
     result = await _call(
         mcp_server,
         "factor_decompose",
@@ -186,6 +192,7 @@ async def test_factor_decompose_rejects_bad_input(mcp_server: MCPServer) -> None
 async def test_journal_log_persists_and_is_retrievable(
     mcp_server: MCPServer, db: PAEDatabase
 ) -> None:
+    """Check the journal_log tool persists an entry that the database then returns with its action, symbols, confidence and emotional state."""
     result = await _call(
         mcp_server,
         "journal_log",
@@ -216,6 +223,7 @@ async def test_journal_log_persists_and_is_retrievable(
 
 @pytest.mark.asyncio()
 async def test_journal_log_rejects_invalid_entry(mcp_server: MCPServer) -> None:
+    """Check journal_log rejects an entry with out-of-range confidence and an unknown emotional state, without a traceback."""
     result = await _call(
         mcp_server,
         "journal_log",
@@ -226,6 +234,7 @@ async def test_journal_log_rejects_invalid_entry(mcp_server: MCPServer) -> None:
 
 
 def test_journal_db_roundtrip(db: PAEDatabase) -> None:
+    """Check a decision journal entry inserted directly in the database reads back with all fields intact, and an unknown id raises NotFoundError."""
     entry = DecisionEntry(
         action="Roundtrip",
         symbols_affected=["AAA", "BBB"],
@@ -250,6 +259,7 @@ def test_journal_db_roundtrip(db: PAEDatabase) -> None:
 
 @pytest.mark.asyncio()
 async def test_holdings_crud_roundtrip(mcp_server: MCPServer, portfolio_id: str) -> None:
+    """Check holdings create, list, update and delete through the MCP tools round-trip, with symbols normalised to upper case and weights and P&L computed."""
     created = _structured(
         await _call(
             mcp_server,
@@ -296,6 +306,7 @@ async def test_holdings_crud_roundtrip(mcp_server: MCPServer, portfolio_id: str)
 
 @pytest.mark.asyncio()
 async def test_holdings_update_missing_is_error(mcp_server: MCPServer) -> None:
+    """Check updating a non-existent holding through the MCP tool returns an error result."""
     result = await _call(
         mcp_server, "holdings_update", {"holding_id": "does-not-exist", "quantity": 1.0}
     )
@@ -307,6 +318,7 @@ async def test_holdings_update_missing_is_error(mcp_server: MCPServer) -> None:
 
 @pytest.mark.asyncio()
 async def test_dashboard_summary(mcp_server: MCPServer, portfolio_id: str) -> None:
+    """Check the dashboard_summary tool returns the seeded portfolio's totals, allocation split and top holding."""
     payload = _structured(
         await _call(mcp_server, "dashboard_summary", {"portfolio_id": portfolio_id})
     )
@@ -326,9 +338,11 @@ class _FakeEngineHandler(BaseHTTPRequestHandler):
     """Minimal stand-in for the Rust engine: echoes canned analytics."""
 
     def log_message(self, *args: Any) -> None:  # silence test output
+        """Silence the fake engine handler's default request logging so test output stays clean."""
         pass
 
     def do_POST(self) -> None:
+        """Answer fake-engine POSTs for the risk, montecarlo and stress paths with canned JSON payloads, and 404 for anything else."""
         length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(length)
         payload = json.loads(body) if body else {}
@@ -374,6 +388,7 @@ class _FakeEngineHandler(BaseHTTPRequestHandler):
 
 @pytest.fixture()
 def fake_engine():
+    """Run the fake engine HTTP server on an ephemeral loopback port in a daemon thread and yield its base URL, shutting it down afterwards."""
     server = HTTPServer(("127.0.0.1", 0), _FakeEngineHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -442,6 +457,7 @@ async def test_engine_tools_raise_loudly_when_unreachable(
 
 @pytest.mark.asyncio()
 async def test_run_agent_tool_unknown_tool(db: PAEDatabase) -> None:
+    """Check run_agent_tool reports an unknown tool name as a failed outcome listing the known tools."""
     outcome = await run_agent_tool("nope", {}, db)
     assert outcome["ok"] is False
     assert "Unknown tool" in outcome["error"]
@@ -450,6 +466,7 @@ async def test_run_agent_tool_unknown_tool(db: PAEDatabase) -> None:
 
 @pytest.mark.asyncio()
 async def test_run_agent_tool_bad_params(db: PAEDatabase) -> None:
+    """Check run_agent_tool reports invalid parameters as a failed outcome rather than raising."""
     outcome = await run_agent_tool("factor_decompose", {"bogus": 1}, db)
     assert outcome["ok"] is False
     assert "Invalid parameters" in outcome["error"]
@@ -459,6 +476,7 @@ async def test_run_agent_tool_bad_params(db: PAEDatabase) -> None:
 
 
 async def _engine_reachable(url: str) -> bool:
+    """Probe a candidate engine URL's /health endpoint and report whether it answers with a status below 500."""
     try:
         async with httpx.AsyncClient(timeout=2.0, trust_env=False) as client:
             resp = await client.get(url.rstrip("/") + "/health")
@@ -548,6 +566,7 @@ async def test_brinson_attribution_via_mcp(mcp_server: MCPServer) -> None:
 
 @pytest.mark.asyncio()
 async def test_brinson_attribution_rejects_bad_input(mcp_server: MCPServer) -> None:
+    """Check the brinson_attribution MCP tool rejects empty segment lists as an error result without a traceback."""
     result = await _call(
         mcp_server,
         "brinson_attribution",

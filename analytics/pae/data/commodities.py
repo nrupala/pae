@@ -114,6 +114,7 @@ class CommodityAdapter:
         cache: DataCache | None = None,
         yahoo: YahooAdapter | None = None,
     ) -> None:
+        """Create a commodity adapter using the given cache and Yahoo adapter, creating a default for either when not supplied."""
         self._cache = cache or DataCache()
         self._yahoo = yahoo or YahooAdapter(cache=self._cache)
 

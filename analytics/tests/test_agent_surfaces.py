@@ -54,6 +54,7 @@ TEST_AGENT_TOKEN = "test-agent-token-phase3c"
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
+    """Provide a TestClient for the app bound to a fresh temp database, an unreachable engine URL and the test agent token, served on a loopback base URL."""
     db_path = tmp_path_factory.mktemp("pae") / "pae.db"
     os.environ["PAE_DB_PATH"] = str(db_path)
     os.environ["PAE_ENGINE_URL"] = "http://127.0.0.1:9"  # unreachable, by design
@@ -80,6 +81,7 @@ def bare_client(tmp_path_factory):
 
 
 def _a2a_envelope(tool: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Build the A2A message envelope wrapping a tool name and its parameters in a user data part."""
     return {
         "message": {
             "role": "user",
@@ -92,6 +94,7 @@ def _a2a_envelope(tool: str, params: dict[str, Any]) -> dict[str, Any]:
 
 
 def test_agent_card_shape(client: TestClient) -> None:
+    """Check the served agent card carries the PAE name, version, provider, message endpoint, disclosure and one skill per expected tool."""
     resp = client.get("/.well-known/agent.json")
     assert resp.status_code == 200
     card = resp.json()
@@ -113,6 +116,7 @@ def test_agent_card_shape(client: TestClient) -> None:
 
 
 def test_a2a_roundtrip_factor_decompose(client: TestClient) -> None:
+    """Check an A2A factor_decompose call completes and returns alpha plus five factor exposures."""
     rng = np.random.default_rng(11)
     params = {
         "portfolio_returns": [float(x) for x in rng.normal(0.008, 0.04, 60)],
@@ -142,6 +146,7 @@ def test_a2a_roundtrip_factor_decompose(client: TestClient) -> None:
 
 
 def test_a2a_roundtrip_journal_log(client: TestClient) -> None:
+    """Check an A2A journal_log call completes and returns a stored entry id."""
     resp = client.post(
         "/api/v1/a2a/message/send",
         json=_a2a_envelope(
@@ -157,6 +162,7 @@ def test_a2a_roundtrip_journal_log(client: TestClient) -> None:
 
 
 def test_a2a_unknown_tool_is_failed_not_traceback(client: TestClient) -> None:
+    """Check that an A2A call naming an unknown tool returns a failed task with an 'Unknown tool' error and no traceback."""
     resp = client.post(
         "/api/v1/a2a/message/send", json=_a2a_envelope("delete_everything", {})
     )
@@ -170,6 +176,7 @@ def test_a2a_unknown_tool_is_failed_not_traceback(client: TestClient) -> None:
 
 
 def test_a2a_malformed_message_is_failed_not_traceback(client: TestClient) -> None:
+    """Check that malformed A2A messages return a failed task state with no traceback in the response."""
     for bad in ({}, {"message": {}}, {"message": {"parts": []}},
                 {"message": {"parts": [{"type": "text", "text": "hi"}]}}):
         resp = client.post("/api/v1/a2a/message/send", json=bad)
@@ -196,6 +203,7 @@ def test_a2a_tool_error_is_failed_not_traceback(client: TestClient) -> None:
 
 
 def test_pae_discovery_document(client: TestClient) -> None:
+    """Check the /.well-known/pae.json discovery document names PAE, carries the disclosure and links the agent card, tools manifest and llms.txt."""
     resp = client.get("/.well-known/pae.json")
     assert resp.status_code == 200
     doc = resp.json()
@@ -209,6 +217,7 @@ def test_pae_discovery_document(client: TestClient) -> None:
 
 
 def test_static_pae_json_matches_served(client: TestClient) -> None:
+    """Check the static repo-root .well-known/pae.json is identical to the document the server serves."""
     static_path = REPO_ROOT / ".well-known" / "pae.json"
     assert static_path.exists(), "repo-root .well-known/pae.json missing"
     static_doc = json.loads(static_path.read_text())
@@ -217,6 +226,7 @@ def test_static_pae_json_matches_served(client: TestClient) -> None:
 
 
 def test_tools_manifest_from_mcp_definitions(client: TestClient) -> None:
+    """Check /api/v1/tools lists exactly the expected tools, each with the disclosure and an object input schema."""
     resp = client.get("/api/v1/tools")
     assert resp.status_code == 200
     body = resp.json()
@@ -231,6 +241,7 @@ def test_tools_manifest_from_mcp_definitions(client: TestClient) -> None:
 
 
 def test_manifest_schema_spot_check(client: TestClient) -> None:
+    """Spot-check the tools manifest schemas: factor_decompose exposes its return inputs and monte_carlo defaults num_simulations to 10000."""
     tools = {t["name"]: t for t in client.get("/api/v1/tools").json()["tools"]}
     fd = tools["factor_decompose"]["input_schema"]["properties"]
     assert "portfolio_returns" in fd
@@ -245,6 +256,7 @@ AGENT_ROUTES_GET = ["/.well-known/agent.json", "/.well-known/pae.json", "/api/v1
 
 
 def test_agent_routes_reject_missing_token(bare_client: TestClient) -> None:
+    """Check every agent route returns 401 when no agent token is presented."""
     for route in AGENT_ROUTES_GET:
         assert bare_client.get(route).status_code == 401, route
     resp = bare_client.post(
@@ -254,6 +266,7 @@ def test_agent_routes_reject_missing_token(bare_client: TestClient) -> None:
 
 
 def test_agent_routes_reject_wrong_token(bare_client: TestClient) -> None:
+    """Check every agent route returns 401 when a wrong agent token is presented."""
     bad = {"Authorization": "Bearer not-the-token"}
     for route in AGENT_ROUTES_GET:
         assert bare_client.get(route, headers=bad).status_code == 401, route
@@ -272,6 +285,7 @@ def test_agent_routes_accept_the_install_token(client: TestClient) -> None:
 
 
 def test_require_agent_token_dependency() -> None:
+    """Check require_agent_token accepts the correct bearer token and raises 401 for missing, empty or wrong credentials."""
     from fastapi import HTTPException
 
     from pae.auth import require_agent_token
@@ -305,6 +319,7 @@ def test_agent_token_file_generated_owner_only(tmp_path, monkeypatch) -> None:
 
 
 def test_llms_txt_at_repo_root() -> None:
+    """Check the repo-root llms.txt states the not-a-financial-advisor disclosure, lists every tool and describes the agent-token auth that actually exists."""
     llms = REPO_ROOT / "llms.txt"
     assert llms.exists(), "repo-root llms.txt missing"
     text = llms.read_text()
@@ -375,6 +390,7 @@ def test_rest_attribution_rejects_bad_input(client: TestClient) -> None:
     assert "weights sum to" in resp.json()["detail"]
 
 def test_a2a_roundtrip_brinson_attribution(client: TestClient) -> None:
+    """Check an A2A brinson_attribution call completes with the expected active return, disclosure and per-segment effects."""
     params = {
         "portfolio_segments": [
             {"segment": "Equities", "weight": 0.50, "return": 0.08},

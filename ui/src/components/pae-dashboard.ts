@@ -58,16 +58,19 @@ class PaeDashboard extends HTMLElement {
   private error: string = '';
   private loading: boolean = true;
 
+  /** Create the dashboard component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, render the dashboard and start loading its data. */
   connectedCallback(): void {
     this.render();
     this.loadData();
   }
 
+  /** Load the portfolio list, resolve the shell's selected portfolio, fetch its dashboard data, and re-render; on failure record the error message and clear the data. */
   private async loadData(): Promise<void> {
     this.loading = true;
     this.error = '';
@@ -112,6 +115,7 @@ class PaeDashboard extends HTMLElement {
     this.drawAllocChart();
   }
 
+  /** Feed the allocation pie chart with the dashboard's allocation entries, largest first, coloured from the fixed palette; does nothing without data or a chart element. */
   private drawAllocChart(): void {
     if (!this.data) return;
     const chart = this.shadow.querySelector('pae-chart#alloc-chart') as unknown as {
@@ -127,6 +131,7 @@ class PaeDashboard extends HTMLElement {
     })));
   }
 
+  /** Format a number with the en-CA locale and a fixed number of decimal places (two by default). */
   private fmt(value: number, decimals: number = 2): string {
     return value.toLocaleString('en-CA', {
       minimumFractionDigits: decimals,
@@ -134,20 +139,24 @@ class PaeDashboard extends HTMLElement {
     });
   }
 
+  /** Format a number as a dollar amount with two decimal places. */
   private fmtCurrency(value: number): string {
     return '$' + this.fmt(value);
   }
 
+  /** Format a number as a percentage value with two decimal places and a trailing % sign. */
   private fmtPct(value: number): string {
     return this.fmt(value) + '%';
   }
 
+  /** Return the CSS class marking a P&L value positive or negative, or an empty value when it is zero. */
   private pnlClass(value: number): string {
     if (value > 0) return 'pae-metric-positive';
     if (value < 0) return 'pae-metric-negative';
     return '';
   }
 
+  /** Build the loading-state HTML shown while dashboard data is being fetched. */
   private renderLoading(): string {
     return `
       <div style="text-align:center;padding:var(--space-16);color:var(--text-tertiary)">
@@ -156,6 +165,7 @@ class PaeDashboard extends HTMLElement {
     `;
   }
 
+  /** Build the error-state HTML showing the load failure, a server hint and a retry button. */
   private renderError(): string {
     return `
       <div style="text-align:center;padding:var(--space-16)">
@@ -178,6 +188,7 @@ class PaeDashboard extends HTMLElement {
     `;
   }
 
+  /** Build the welcome/empty-state HTML shown when no portfolio data exists yet. */
   private renderEmpty(): string {
     return `
       <div style="text-align:center;padding:var(--space-16)">
@@ -194,6 +205,7 @@ class PaeDashboard extends HTMLElement {
     `;
   }
 
+  /** Build the dashboard HTML for loaded data: metric cards for value, cost basis and P&L, plus the allocation and top-holdings tables. */
   private renderDashboard(): string {
     if (!this.data) return this.renderEmpty();
 
@@ -290,6 +302,7 @@ class PaeDashboard extends HTMLElement {
     `;
   }
 
+  /** Render the dashboard into the shadow root, choosing the loading, error, empty or data view from the current state. */
   private render(): void {
     let content: string;
 

@@ -28,6 +28,7 @@ from pae.server import (
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
+    """Provide a TestClient for the app bound to a fresh temp database on a loopback base URL."""
     db_path = tmp_path_factory.mktemp("pae-guard") / "pae.db"
     os.environ["PAE_DB_PATH"] = str(db_path)
     from pae.server import app
@@ -53,6 +54,7 @@ def client(tmp_path_factory):
     ],
 )
 def test_loopback_authorities(authority: str) -> None:
+    """Check each parametrized loopback authority spelling is accepted by the guard's authority test."""
     assert _is_loopback_authority(authority)
 
 
@@ -70,10 +72,12 @@ def test_loopback_authorities(authority: str) -> None:
     ],
 )
 def test_non_loopback_authorities(authority: str) -> None:
+    """Check each parametrized non-loopback authority is rejected by the guard's authority test."""
     assert not _is_loopback_authority(authority)
 
 
 def test_origin_parsing() -> None:
+    """Check origin parsing accepts loopback origins (localhost, 127.0.0.1, [::1]) and rejects foreign, lookalike and 'null' origins."""
     assert _origin_is_loopback("http://localhost:3002")
     assert _origin_is_loopback("http://127.0.0.1:3002")
     assert _origin_is_loopback("https://[::1]:8443")
@@ -86,6 +90,7 @@ def test_origin_parsing() -> None:
 
 
 def test_non_loopback_host_rejected(client: TestClient) -> None:
+    """Check a request with a non-loopback Host header is rejected 403 with code NON_LOOPBACK_HOST."""
     resp = client.get("/health", headers={"host": "evil.example"})
     assert resp.status_code == 403
     assert resp.json()["code"] == "NON_LOOPBACK_HOST"
@@ -93,11 +98,13 @@ def test_non_loopback_host_rejected(client: TestClient) -> None:
 
 @pytest.mark.parametrize("host", ["localhost:3002", "127.0.0.1:3002", "[::1]:3002"])
 def test_loopback_host_spellings_pass(client: TestClient, host: str) -> None:
+    """Check requests carrying each parametrized loopback Host spelling pass the guard."""
     resp = client.get("/health", headers={"host": host})
     assert resp.status_code == 200
 
 
 def test_normal_request_passes(client: TestClient) -> None:
+    """Check an ordinary loopback request reaches the health endpoint."""
     resp = client.get("/health")
     assert resp.status_code == 200
 
@@ -106,6 +113,7 @@ def test_normal_request_passes(client: TestClient) -> None:
 
 
 def test_cross_site_origin_rejected_on_mutation(client: TestClient) -> None:
+    """Check a mutating request with a cross-site Origin is rejected 403 CROSS_SITE_ORIGIN before routing, creating nothing."""
     resp = client.post(
         "/api/v1/portfolios",
         json={"name": "guard-cross-site"},
@@ -120,6 +128,7 @@ def test_cross_site_origin_rejected_on_mutation(client: TestClient) -> None:
 
 
 def test_loopback_origin_passes_on_mutation(client: TestClient) -> None:
+    """Check a mutating request with a loopback Origin is created successfully."""
     resp = client.post(
         "/api/v1/portfolios",
         json={"name": "guard-loopback-origin"},
@@ -129,6 +138,7 @@ def test_loopback_origin_passes_on_mutation(client: TestClient) -> None:
 
 
 def test_no_origin_passes_on_mutation(client: TestClient) -> None:
+    """Check a mutating request with no Origin header is created successfully."""
     resp = client.post(
         "/api/v1/portfolios", json={"name": "guard-no-origin"}
     )
@@ -139,6 +149,7 @@ def test_cross_site_origin_not_refused_on_safe_method(client: TestClient) -> Non
     # The Origin check applies to mutations only. A GET carrying a
     # foreign Origin is governed by CORS (which withholds the
     # Access-Control-Allow-Origin header), not refused outright.
+    """Check a GET carrying a foreign Origin is not refused by the guard; CORS simply withholds the allow-origin header."""
     resp = client.get("/health", headers={"origin": "https://evil.example"})
     assert resp.status_code == 200
     assert "access-control-allow-origin" not in resp.headers

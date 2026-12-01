@@ -48,6 +48,7 @@ globalThis.fetch = async (url, init) => {
   return realFetch(url, init);
 };
 
+/** Print an E2E failure message to stderr and exit the end-to-end crypto check with code 1. */
 const fail = (msg) => {
   console.error(`E2E FAIL: ${msg}`);
   process.exit(1);

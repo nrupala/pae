@@ -81,6 +81,7 @@ class DataCache:
         cache_dir: Path | None = None,
         db_name: str = DEFAULT_CACHE_DB,
     ) -> None:
+        """Create a data cache under cache_dir (or the default cache location) using database file db_name, and initialise the SQLite schema."""
         self._cache_dir = cache_dir or DEFAULT_CACHE_DIR
         self._db_path = self._cache_dir / db_name
         self._conn: sqlite3.Connection | None = None
@@ -344,7 +345,9 @@ class DataCache:
             self._conn = None
 
     def __enter__(self) -> DataCache:
+        """Enter the context manager: return the cache itself; its SQLite connection stays open until __exit__ closes it."""
         return self
 
     def __exit__(self, *args: object) -> None:
+        """Exit the context manager: close the cache's SQLite connection."""
         self.close()

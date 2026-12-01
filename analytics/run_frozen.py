@@ -23,6 +23,7 @@ from pae.server import app
 
 
 def main() -> None:
+    """Run the analytics app under uvicorn on PAE_ANALYTICS_HOST/PAE_ANALYTICS_PORT, passing the app object directly (not an import path) so frozen packaged builds work."""
     host = os.environ.get("PAE_ANALYTICS_HOST", "127.0.0.1")
     port = int(os.environ.get("PAE_ANALYTICS_PORT", "3002"))
     # Passing the app object (not an import string) is what makes this

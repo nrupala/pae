@@ -43,6 +43,7 @@ def fake_embed(texts: list[str]) -> list[list[float]]:
 
 
 def _chunk(text: str, themes: list[str], source: str = "test-doc") -> ingest.KnowledgeChunk:
+    """Build a KnowledgeChunk with a generated id, the test author and the given text, themes and source."""
     return ingest.KnowledgeChunk(
         chunk_id=ingest.generate_chunk_id(source, text),
         source=source,
@@ -69,6 +70,7 @@ BIAS_TEXT = (
 
 @pytest.fixture
 def chunks() -> list[ingest.KnowledgeChunk]:
+    """Provide the three sample knowledge chunks (risk, valuation, behavioural bias) used by the vector tests."""
     return [
         _chunk(RISK_TEXT, ["risk"], source="risk-notes"),
         _chunk(VALUATION_TEXT, ["valuation"], source="valuation-notes"),
@@ -89,6 +91,7 @@ def store(chunks: list[ingest.KnowledgeChunk]) -> KnowledgeStore:
 
 
 def test_embed_chunks_populates_normalized_vectors(chunks):
+    """Check embedding populates every chunk with a full-dimension, unit-norm vector."""
     ingest.embed_chunks(chunks, embed_fn=fake_embed)
     for chunk in chunks:
         assert len(chunk.embedding) == DIM
@@ -97,6 +100,7 @@ def test_embed_chunks_populates_normalized_vectors(chunks):
 
 
 def test_embed_chunks_empty_list():
+    """Check embedding an empty chunk list returns an empty list."""
     assert ingest.embed_chunks([], embed_fn=fake_embed) == []
 
 
@@ -104,6 +108,7 @@ def test_embed_chunks_empty_list():
 
 
 def test_roundtrip_paraphrase_returns_most_similar(store, chunks):
+    """Check a paraphrased diversification query retrieves the risk chunk as the most similar result."""
     query = (
         "spreading investments across uncorrelated assets lowers drawdown "
         "risk when markets are stressed"
@@ -115,6 +120,7 @@ def test_roundtrip_paraphrase_returns_most_similar(store, chunks):
 
 
 def test_self_similarity_is_one(store, chunks):
+    """Check querying with a chunk's own text returns that chunk with relevance score 1.0."""
     results = retrieve.retrieve_by_context(
         VALUATION_TEXT, top_k=1, store=store, embed_fn=fake_embed
     )
@@ -124,6 +130,7 @@ def test_self_similarity_is_one(store, chunks):
 
 
 def test_scores_bounded_and_ordered(store):
+    """Check retrieval scores stay within [0, 1] and are returned in descending order."""
     results = retrieve.retrieve_by_context(
         "risk drawdown diversification valuation", top_k=3,
         store=store, embed_fn=fake_embed,
@@ -135,6 +142,7 @@ def test_scores_bounded_and_ordered(store):
 
 
 def test_retrieve_by_theme_filters(store, chunks):
+    """Check theme retrieval returns only chunks carrying the requested theme, ranked with the risk chunk first."""
     results = retrieve.retrieve_by_theme("risk", store=store, embed_fn=fake_embed)
     assert len(results) > 0
     assert all("risk" in r.themes for r in results)
@@ -142,6 +150,7 @@ def test_retrieve_by_theme_filters(store, chunks):
 
 
 def test_retrieve_by_context_theme_filter(store, chunks):
+    """Check context retrieval restricted to the valuation theme returns only valuation chunks."""
     results = retrieve.retrieve_by_context(
         "investment process", themes=["valuation"], store=store, embed_fn=fake_embed
     )
@@ -188,6 +197,7 @@ def test_fallback_when_embedder_unavailable(chunks):
 
 
 def test_empty_store_returns_empty():
+    """Check context and theme retrieval over an empty store both return no results."""
     s = KnowledgeStore(":memory:")
     try:
         assert retrieve.retrieve_by_context("risk", store=s, embed_fn=fake_embed) == []
@@ -200,11 +210,13 @@ def test_empty_store_returns_empty():
 
 
 def test_meta_records_model_and_dim(store):
+    """Check the store meta records the embedding model name and dimension used at ingest."""
     assert store.get_meta("embedding_model") == "injected:fake_embed"
     assert store.get_meta("embedding_dim") == str(DIM)
 
 
 def test_reingest_is_idempotent(store, chunks):
+    """Check re-adding the same chunks keeps the chunk and vector counts at three."""
     assert store.add_chunks(chunks, embed_fn=fake_embed) == 3
     assert store.count_chunks() == 3
     assert store.count_vectors() == 3
@@ -214,6 +226,7 @@ def test_reingest_is_idempotent(store, chunks):
 
 
 def test_retrieve_validation(store):
+    """Check retrieval raises ValueError for empty queries, a non-positive top_k and unknown theme filters."""
     with pytest.raises(ValueError):
         retrieve.retrieve_by_context("", store=store)
     with pytest.raises(ValueError):
@@ -265,6 +278,7 @@ def test_integration_real_model_roundtrip(chunks):
 
 @needs_model
 def test_integration_real_model_scores_sane(chunks):
+    """Check retrieval with the real embedding model returns scores within [0, 1] in descending order."""
     s = KnowledgeStore(":memory:")
     try:
         s.add_chunks(chunks)

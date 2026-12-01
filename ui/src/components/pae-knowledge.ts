@@ -58,16 +58,19 @@ class PaeKnowledge extends HTMLElement {
   private loading: boolean = true;
   private error: string = '';
 
+  /** Create the knowledge component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, render the knowledge view and load its chunks. */
   connectedCallback(): void {
     this.render();
     void this.loadChunks();
   }
 
+  /** Escape a value for safe interpolation into HTML, encoding ampersands, angle brackets and double quotes. */
   private esc(s: string): string {
     return s
       .replace(/&/g, '&amp;')

@@ -56,6 +56,7 @@ from pae.models.factor import decompose
 
 
 def test_factor_single_factor_hand_computed() -> None:
+    """Check single-factor decomposition reproduces the hand-computed alpha, beta, t-stats, R-squared and residual risk."""
     x = np.array([0.01, 0.02, 0.03, 0.04, 0.05, 0.06])
     y = np.array([0.035, 0.02, 0.025, 0.05, 0.045, 0.05])
 
@@ -139,6 +140,7 @@ def test_factor_five_factor_exact_recovery() -> None:
 
 
 def test_carry_hand_computed() -> None:
+    """Check carry analysis reproduces the hand-computed totals, coverage ratio and per-position income, margin cost and spread."""
     holdings = [
         {"symbol": "AAA", "market_value": 200_000.0, "yield_pct": 4.0},
         {"symbol": "BBB", "market_value": 50_000.0, "yield_pct": 6.5},
@@ -227,6 +229,7 @@ _STRESS_ROWS = [
 
 
 def test_engine_holdings_carry_asset_class(tmp_path) -> None:
+    """Check holdings read back for the engine carry each stored asset class (cash, equity, fixed_income)."""
     from pae.storage.db import Holding, PAEDatabase, Portfolio
 
     database = PAEDatabase(str(tmp_path / "pae.db"))
@@ -254,6 +257,7 @@ def test_engine_holdings_carry_asset_class(tmp_path) -> None:
 
 @pytest.fixture(scope="module")
 def _stress_client(tmp_path_factory):
+    """Provide a TestClient for the stress tests, bound to a fresh temp database on a loopback base URL."""
     import os
 
     from fastapi.testclient import TestClient
@@ -270,6 +274,7 @@ def _stress_client(tmp_path_factory):
 def test_analytics_stress_forwards_classes_and_engine_percents(
     _stress_client, monkeypatch
 ) -> None:
+    """Check the stress endpoint forwards each holding's stored asset class to the engine and returns the engine's true-percent position impacts unchanged."""
     from pae import server
 
     captured: dict = {}

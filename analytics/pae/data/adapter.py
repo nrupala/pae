@@ -132,6 +132,7 @@ class DataAdapter:
     """
 
     def __init__(self, cache_dir: Any = None) -> None:
+        """Create the unified data adapter: build the shared cache and one sub-adapter per source (Yahoo, factors, commodities, EDGAR, Bank of Canada, EIA), start per-source health tracking, and mark Yahoo-class price data development-only unless PAE_DEV_DATA=1."""
         import os
         from pathlib import Path
 
@@ -711,7 +712,9 @@ class DataAdapter:
         self._cache.close()
 
     def __enter__(self) -> DataAdapter:
+        """Enter the context manager: return the adapter itself; its cache and sub-adapters stay open until __exit__ closes them."""
         return self
 
     def __exit__(self, *args: object) -> None:
+        """Exit the context manager: close the adapter, releasing its shared cache connection."""
         self.close()

@@ -47,22 +47,26 @@ class PaeRisk extends HTMLElement {
   private error: string = '';
   private loading: boolean = true;
 
+  /** Create the risk component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, render the risk view and start loading its data. */
   connectedCallback(): void {
     this.render();
     void this.loadData();
   }
 
+  /** Return the shell's shared selected portfolio id (not simply the first portfolio). */
   private async firstPortfolioId(): Promise<string> {
     // The shell's shared selection (portfolio-selection.ts) — before
     // Phase 3D this returned portfolios[0], the empty Default.
     return selectedPortfolioId();
   }
 
+  /** Fetch the risk metrics and the return series for the selected portfolio in parallel and re-render; an 'empty' error is shown as the no-data state rather than a failure. */
   private async loadData(): Promise<void> {
     this.loading = true;
     this.error = '';
@@ -91,10 +95,12 @@ class PaeRisk extends HTMLElement {
     this.drawCharts();
   }
 
+  /** Format a number to a fixed number of decimal places, showing a dash for non-finite values. */
   private fmt(v: number, d: number = 2): string {
     return Number.isFinite(v) ? v.toFixed(d) : '–';
   }
 
+  /** Build one metric card's HTML from its label, formatted value and hint text. */
   private metricCard(label: string, value: string, hint: string): string {
     return `
       <div class="pae-card">
@@ -106,6 +112,7 @@ class PaeRisk extends HTMLElement {
       </div>`;
   }
 
+  /** Render the risk view: loading, error or empty states, or the metric cards (VaR, CVaR, drawdown, Sharpe, Sortino, volatility, beta) with the drawdown and growth charts. */
   private render(): void {
     let content: string;
     if (this.loading) {
@@ -149,6 +156,7 @@ class PaeRisk extends HTMLElement {
       <div>${content}</div>`;
   }
 
+  /** Feed the drawdown area chart and the cumulative-growth line chart from the loaded series data. */
   private drawCharts(): void {
     if (!this.series) return;
     const labels = this.series.period_returns.map((_, i) => `P${i + 1}`);

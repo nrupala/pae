@@ -78,22 +78,26 @@ class PaeOptimize extends HTMLElement {
   private loading: boolean = true;
   private riskFreeRate: number = 0;
 
+  /** Create the optimize component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, render the optimize view and start loading its data. */
   connectedCallback(): void {
     this.render();
     void this.loadData();
   }
 
+  /** Return the shell's shared selected portfolio id (not simply the first portfolio). */
   private async firstPortfolioId(): Promise<string> {
     // The shell's shared selection (portfolio-selection.ts) — before
     // Phase 3D this returned portfolios[0], the empty Default.
     return selectedPortfolioId();
   }
 
+  /** Run the optimizer for the selected portfolio with the current risk-free rate and re-render; an 'empty' error is shown as the no-data state rather than a failure. */
   private async loadData(): Promise<void> {
     this.loading = true;
     this.error = '';
@@ -126,6 +130,7 @@ class PaeOptimize extends HTMLElement {
     this.drawCharts();
   }
 
+  /** Handle a risk-free-rate input change: accept finite values in [-1, 1], store the rate and rerun the optimization. */
   private onRiskFreeChange(ev: Event): void {
     const input = ev.target as HTMLInputElement;
     const v = parseFloat(input.value);
@@ -135,10 +140,12 @@ class PaeOptimize extends HTMLElement {
     }
   }
 
+  /** Format a decimal fraction as a percentage value with two decimal places. */
   private pct(v: number): string {
     return `${(v * 100).toFixed(2)}%`;
   }
 
+  /** Render the optimize view for the current state and wire the risk-free-rate input's change handler. */
   private render(): void {
     let content: string;
     if (this.loading) {
@@ -159,6 +166,7 @@ class PaeOptimize extends HTMLElement {
     rf?.addEventListener('change', (e) => this.onRiskFreeChange(e));
   }
 
+  /** Build the result HTML: one card per allocation mix, the frontier chart, the per-holding weights table and any computation notes. */
   private renderResult(r: OptimizeResponse): string {
     const cards = MIXES.map(({ key, color, blurb }) => {
       const m = r[key];
@@ -219,6 +227,7 @@ class PaeOptimize extends HTMLElement {
       <div style="font-size:var(--font-size-xs);color:var(--text-tertiary)">${DISCLOSURE} Mixes are computed from the inputs supplied — they describe calculated trade-offs, not a recommendation to trade.</div>`;
   }
 
+  /** Feed the efficient-frontier scatter chart with the frontier points and a marker for each allocation mix. */
   private drawCharts(): void {
     if (!this.result) return;
     const r = this.result;

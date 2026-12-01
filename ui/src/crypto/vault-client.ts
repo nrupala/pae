@@ -40,6 +40,7 @@ export interface EncryptResult {
   nonce_b64: string;
 }
 
+/** Decode a base64 value into bytes via atob. */
 function b64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
@@ -49,6 +50,7 @@ function b64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
+/** Encode bytes as a base64 value via btoa. */
 function bytesToB64(bytes: Uint8Array): string {
   let bin = '';
   for (const b of bytes) {
@@ -283,10 +285,12 @@ export interface VaultSession {
   version: 1 | 2;
 }
 
+/** Return n fresh random bytes from crypto.getRandomValues. */
 function randomBytes(n: number): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(n));
 }
 
+/** Import raw key bytes as a non-extractable AES-GCM CryptoKey for encrypt/decrypt, rejecting keys that are not exactly KEY_BYTES long. */
 async function importAesGcmKey(raw: Uint8Array): Promise<CryptoKey> {
   if (raw.length !== KEY_BYTES) {
     throw new Error(`key must be ${KEY_BYTES} bytes, got ${raw.length}`);
@@ -453,6 +457,7 @@ interface DekEnvelopeDoc {
   envelope: string | null;
 }
 
+/** Fetch the stored DEK envelope document from the engine, validating its shape, and return the envelope value or null when none is stored. */
 async function getStoredEnvelope(engineUrl: string): Promise<string | null> {
   const res = await fetch(`${engineUrl}/api/v1/crypto/dek-envelope`);
   if (!res.ok) {
@@ -465,6 +470,7 @@ async function getStoredEnvelope(engineUrl: string): Promise<string | null> {
   return doc.envelope ?? null;
 }
 
+/** Store a DEK envelope on the engine, sending it as a JSON value that the engine keeps verbatim and opaque. */
 async function storeEnvelope(engineUrl: string, envelope: DekEnvelope): Promise<void> {
   // Sent as a JSON string: the engine stores it verbatim and opaquely.
   await postJson(`${engineUrl}/api/v1/crypto/dek-envelope`, {

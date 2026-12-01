@@ -102,6 +102,7 @@ class YahooAdapter:
     """
 
     def __init__(self, cache: DataCache | None = None) -> None:
+        """Create a Yahoo adapter using the given cache (or a new default DataCache) and reset the last-request timestamp used for rate limiting."""
         self._cache = cache or DataCache()
         self._last_request_time: float = 0.0
 

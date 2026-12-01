@@ -47,16 +47,19 @@ class PaeFactors extends HTMLElement {
   private error: string = '';
   private loading: boolean = true;
 
+  /** Create the factors component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, render the factors view and start loading its data. */
   connectedCallback(): void {
     this.render();
     void this.loadData();
   }
 
+  /** Fetch the factor decomposition for the shell's selected portfolio and re-render; an 'empty' error is shown as the no-data state rather than a failure. */
   private async loadData(): Promise<void> {
     this.loading = true;
     this.error = '';
@@ -85,6 +88,7 @@ class PaeFactors extends HTMLElement {
     this.drawCharts();
   }
 
+  /** Render the factors view into the shadow root: loading, error or empty states, or the R-squared/alpha/residual cards with the exposure table and charts. */
   private render(): void {
     let content: string;
     if (this.loading) {
@@ -134,6 +138,7 @@ class PaeFactors extends HTMLElement {
       <div>${content}</div>`;
   }
 
+  /** Feed the exposure bar chart and the portfolio-versus-benchmark cumulative line chart from the loaded factor data. */
   private drawCharts(): void {
     if (!this.data) return;
     const exp = this.shadow.querySelector('pae-chart#exp-chart') as unknown as {

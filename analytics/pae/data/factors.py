@@ -248,6 +248,7 @@ class FactorAdapter:
     """
 
     def __init__(self, cache: DataCache | None = None) -> None:
+        """Create a factor/FRED adapter using the given cache, or a new default DataCache when none is supplied."""
         self._cache = cache or DataCache()
 
     def get_ff3_factors(self) -> dict[str, FactorData]:

@@ -110,3 +110,45 @@ This is enforced architecturally:
 - All API endpoints operate on encrypted payloads or derived analytics
 - Key material (KEK) exists only in client memory during active sessions — derived client-side, never transmitted (`ui/src/crypto/vault-client.ts`)
 - Argon2id (RFC 9106 second-recommended profile: 64 MiB, 3 iterations, 4 lanes) derives the KEK from the user's passphrase
+
+## API Surface Inventory (analytics service, `analytics/pae/server.py`)
+
+Complete route inventory of the Python analytics service as built (28 routes).
+All routes except `/.well-known/*`, `/api/v1/tools`, `/api/v1/a2a/message/send`
+and `/health` require the API key dependency; the A2A route requires the
+per-install agent token. The loopback guard middleware (see server.py)
+rejects non-loopback Host headers on every route and cross-site origins on
+mutating methods. The Rust engine's routes (crypto, vault, version,
+portfolio) are inventoried in `docs/FUNCTION_REFERENCE.md` sections 1–12;
+the agent tool surface is the 12 tools listed by `GET /api/v1/tools`.
+
+| Method | Route |
+|---|---|
+| GET | `/.well-known/agent.json` |
+| GET | `/.well-known/pae.json` |
+| POST | `/api/v1/a2a/message/send` |
+| GET | `/api/v1/accounts` |
+| POST | `/api/v1/accounts` |
+| POST | `/api/v1/analytics/attribution` |
+| POST | `/api/v1/analytics/carry` |
+| POST | `/api/v1/analytics/factor` |
+| POST | `/api/v1/analytics/metrics` |
+| POST | `/api/v1/analytics/montecarlo` |
+| POST | `/api/v1/analytics/optimize` |
+| POST | `/api/v1/analytics/risk` |
+| GET | `/api/v1/analytics/series` |
+| POST | `/api/v1/analytics/stress` |
+| GET | `/api/v1/dashboard/{portfolio_id}` |
+| GET | `/api/v1/holdings` |
+| POST | `/api/v1/holdings` |
+| DELETE | `/api/v1/holdings/{holding_id}` |
+| PUT | `/api/v1/holdings/{holding_id}` |
+| POST | `/api/v1/import/confirm` |
+| POST | `/api/v1/import/csv` |
+| GET | `/api/v1/knowledge/chunks` |
+| GET | `/api/v1/knowledge/search` |
+| GET | `/api/v1/portfolios` |
+| POST | `/api/v1/portfolios` |
+| DELETE | `/api/v1/portfolios/{portfolio_id}` |
+| GET | `/api/v1/tools` |
+| GET | `/health` |

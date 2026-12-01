@@ -167,6 +167,7 @@ def _authority_hostname(authority: str) -> str:
 
 
 def _is_loopback_hostname(hostname: str) -> bool:
+    """Return True when a hostname is 'localhost' or parses as a loopback IP address; False for anything else."""
     if hostname.lower() == "localhost":
         return True
     try:
@@ -176,6 +177,7 @@ def _is_loopback_hostname(hostname: str) -> bool:
 
 
 def _is_loopback_authority(authority: str) -> bool:
+    """Return True when the hostname part of a Host authority value (host or host:port) is loopback."""
     return _is_loopback_hostname(_authority_hostname(authority))
 
 
@@ -188,6 +190,7 @@ def _origin_is_loopback(origin: str) -> bool:
 
 
 async def _send_guard_rejection(send: Send, code: str, message: str) -> None:
+    """Send a bare 403 JSON response carrying the error message and machine-readable code directly over ASGI, without calling the wrapped app."""
     body = json.dumps({"error": message, "code": code}).encode()
     await send(
         {
@@ -206,9 +209,11 @@ class LoopbackGuardMiddleware:
     """ASGI guard: loopback Host allowlist + cross-site Origin rejection."""
 
     def __init__(self, app: ASGIApp) -> None:
+        """Wrap the given ASGI app so the loopback guard middleware can inspect each request before it reaches the app."""
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Guard one ASGI scope: pass non-HTTP scopes through untouched, reject non-loopback Host headers and cross-site origins on mutating methods with a 403, and otherwise call the wrapped app."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -332,16 +337,19 @@ class AttributionRequest(BaseModel):
 
 @app.exception_handler(ValidationError)
 async def validation_error_handler(request: Any, exc: ValidationError) -> JSONResponse:  # noqa: ARG001
+    """Map a validation error to a 400 JSON response carrying the error text and code VALIDATION_ERROR."""
     return JSONResponse(status_code=400, content={"error": str(exc), "code": "VALIDATION_ERROR"})
 
 
 @app.exception_handler(NotFoundError)
 async def not_found_error_handler(request: Any, exc: NotFoundError) -> JSONResponse:  # noqa: ARG001
+    """Map a not-found error to a 404 JSON response carrying the error text and code NOT_FOUND."""
     return JSONResponse(status_code=404, content={"error": str(exc), "code": "NOT_FOUND"})
 
 
 @app.exception_handler(DatabaseError)
 async def database_error_handler(request: Any, exc: DatabaseError) -> JSONResponse:  # noqa: ARG001
+    """Log a database error and return a generic 500 JSON response with code DB_ERROR, hiding internal detail from the client."""
     logger.error("Database error: %s", exc)
     return JSONResponse(
         status_code=500,
@@ -867,6 +875,7 @@ def _portfolio_period_returns(portfolio_id: str) -> tuple[list[float], int]:
 
 
 def _cumulative_growth(period_returns: list[float]) -> list[float]:
+    """Compound a list of period returns into a cumulative growth series that starts at 1.0."""
     out: list[float] = []
     value = 1.0
     for r in period_returns:
@@ -876,6 +885,7 @@ def _cumulative_growth(period_returns: list[float]) -> list[float]:
 
 
 def _drawdown_series(cumulative: list[float]) -> list[float]:
+    """Convert a cumulative growth series into drawdown values relative to the running peak, 0.0 at each new peak."""
     out: list[float] = []
     peak = cumulative[0] if cumulative else 1.0
     for v in cumulative:
@@ -1077,6 +1087,7 @@ async def get_dashboard(portfolio_id: str) -> dict[str, Any]:
 
 
 def _open_knowledge_store() -> KnowledgeStore:
+    """Open and return the knowledge store at the configured PKE_PATH."""
     return KnowledgeStore(PKE_PATH)
 
 

@@ -103,6 +103,7 @@
 /** Injectable randomness; default is the platform CSPRNG. Test-only seam. */
 export type RandFn = (byteCount: number) => Uint8Array;
 
+/** Default randomness source: fill a fresh byte array from crypto.getRandomValues, throwing when no CSPRNG is available. */
 const defaultRand: RandFn = (byteCount: number): Uint8Array => {
   const buf = new Uint8Array(byteCount);
   const c = globalThis.crypto;
@@ -142,11 +143,13 @@ export function gfAdd(a: number, b: number): number {
   return a ^ b;
 }
 
+/** Multiply two GF(256) elements via the log/exp tables, returning 0 when either operand is zero. */
 export function gfMul(a: number, b: number): number {
   if (a === 0 || b === 0) return 0;
   return GF_EXP[GF_LOG[a] + GF_LOG[b]];
 }
 
+/** Divide two GF(256) elements via the log/exp tables; throws on division by zero and returns 0 for a zero numerator. */
 export function gfDiv(a: number, b: number): number {
   if (b === 0) throw new Error('shamir: GF(256) division by zero');
   if (a === 0) return 0;
@@ -194,6 +197,7 @@ const SHA256_K = new Uint32Array([
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
+/** Rotate a 32-bit word right by n bits (SHA-256 helper). */
 const rotr = (x: number, n: number): number => ((x >>> n) | (x << (32 - n))) >>> 0;
 
 /** Standard SHA-256 over arbitrary bytes. */
@@ -248,12 +252,14 @@ export function sha256Bytes(data: Uint8Array): Uint8Array {
 
 const HEX_DIGITS = '0123456789ABCDEF';
 
+/** Encode bytes as an upper-case hex value. */
 function bytesToHex(bytes: Uint8Array): string {
   let s = '';
   for (const b of bytes) s += HEX_DIGITS[(b >> 4) & 0xf]! + HEX_DIGITS[b & 0xf]!;
   return s;
 }
 
+/** Decode a hex value into bytes, rejecting odd-length or non-hex input. */
 function hexToBytes(hex: string): Uint8Array {
   if (hex.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(hex)) {
     throw new Error('shamir: share payload is not valid hex');
@@ -267,6 +273,7 @@ function hexToBytes(hex: string): Uint8Array {
 
 const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
+/** Encode bytes as a base64 value with standard padding. */
 function bytesToB64(bytes: Uint8Array): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 3) {
@@ -280,6 +287,7 @@ function bytesToB64(bytes: Uint8Array): string {
   return s;
 }
 
+/** Decode a base64 value into bytes, rejecting malformed input (bad alphabet, padding or length). */
 function b64ToBytes(b64: string): Uint8Array {
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64) || b64.length % 4 !== 0) {
     throw new Error('shamir: not valid base64');
@@ -317,12 +325,14 @@ interface ParsedShare {
   y: Uint8Array;
 }
 
+/** Format one share as a PAE-SSS1 value carrying its threshold, total, index and hex-encoded payload. */
 function encodeShare(x: number, t: number, n: number, y: Uint8Array): string {
   return `PAE-SSS1-T${t}-N${n}-X${String(x).padStart(2, '0')}-${bytesToHex(y)}`;
 }
 
 const SHARE_RE = /^PAE-SSS1-T(\d{1,3})-N(\d{1,3})-X(\d{1,3})-([0-9A-Fa-f]+)$/;
 
+/** Parse and validate a PAE-SSS1 share value into its index, threshold, total and payload bytes, throwing on malformed or out-of-range shares. */
 function parseShare(s: string): ParsedShare {
   const m = SHARE_RE.exec(s.trim());
   if (!m) {

@@ -111,6 +111,7 @@ class EiaAdapter:
     def __init__(
         self, cache: DataCache | None = None, api_key: str | None = None
     ) -> None:
+        """Create an EIA adapter with the given cache and API key; when no key is passed it falls back to the PAE_EIA_API_KEY environment variable, trimmed of surrounding whitespace."""
         self._cache = cache or DataCache()
         self._api_key = (
             api_key or os.environ.get("PAE_EIA_API_KEY", "")

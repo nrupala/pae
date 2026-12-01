@@ -94,6 +94,7 @@ SHOCKS = {
 # ---------------------------------------------------------------------------
 
 def m_volatility(returns):
+    """Mirror of the engine's volatility: sample standard deviation of the returns, 0.0 for fewer than two points."""
     if len(returns) < 2:
         return 0.0
     return statistics.stdev(returns)  # Bessel's correction, like metrics.rs
@@ -101,6 +102,7 @@ def m_volatility(returns):
 
 def m_sharpe(returns, risk_free_annual):
     # metrics.rs: (mean - rf_annual/12) / volatility  (monthly, not annualized)
+    """Mirror of the engine's Sharpe ratio: (mean monthly return minus monthly risk-free rate) over volatility, 0.0 when volatility is zero."""
     if len(returns) < 2:
         return 0.0
     vol = m_volatility(returns)
@@ -111,6 +113,7 @@ def m_sharpe(returns, risk_free_annual):
 
 def m_sortino(returns, risk_free_annual):
     # metrics.rs: downside = RMS of (r - rf/12)^2 over r < rf/12 ONLY
+    """Mirror of the engine's Sortino ratio: mean excess return over the downside deviation computed only from months below the monthly risk-free rate."""
     if len(returns) < 2:
         return 0.0
     rf_p = risk_free_annual / 12.0
@@ -126,6 +129,7 @@ def m_sortino(returns, risk_free_annual):
 
 def m_max_drawdown(returns):
     # metrics.rs: peak-to-trough on cumulative wealth starting at 1.0
+    """Mirror of the engine's max drawdown: largest peak-to-trough fall of cumulative wealth starting at 1.0."""
     if not returns:
         return 0.0
     cum = [1.0]
@@ -141,6 +145,7 @@ def m_max_drawdown(returns):
 
 def m_var(returns, alpha=0.05):
     # metrics.rs: -sorted[floor(alpha * n)] (rank-based, NOT interpolated)
+    """Mirror of the engine's value at risk: the negated return at rank floor(alpha * n) in the sorted series (rank-based, not interpolated)."""
     if not returns:
         return 0.0
     s = sorted(returns)
@@ -150,6 +155,7 @@ def m_var(returns, alpha=0.05):
 
 def m_cvar(returns, alpha=0.05):
     # metrics.rs: -mean(sorted[:max(1, floor(alpha*n))])
+    """Mirror of the engine's conditional VaR: the negated mean of the worst floor(alpha * n) returns (at least one)."""
     if not returns:
         return 0.0
     s = sorted(returns)
@@ -160,6 +166,7 @@ def m_cvar(returns, alpha=0.05):
 
 
 def m_total_return(returns):
+    """Mirror of the engine's total return: compounded product of (1 + r) over the series, minus 1."""
     tot = 1.0
     for r in returns:
         tot *= (1.0 + r)
@@ -167,6 +174,7 @@ def m_total_return(returns):
 
 
 def m_annualized_return(returns, periods_per_year=12):
+    """Mirror of the engine's annualized return: total return rescaled to a one-year period using periods_per_year."""
     if not returns or periods_per_year == 0:
         return 0.0
     years = len(returns) / periods_per_year
@@ -205,6 +213,7 @@ def fcell(ws, coord, formula, value, number_format=None):
 
 
 def input_cell(ws, coord, value, number_format=None):
+    """Write a value into a worksheet cell as a user input (amber fill, optional number format) and return the cell."""
     c = ws[coord]
     c.value = value
     c.fill = INPUT_FILL
@@ -214,6 +223,7 @@ def input_cell(ws, coord, value, number_format=None):
 
 
 def header_row(ws, row, cols):
+    """Write a styled header row of (column, text) pairs into a worksheet and set the row height."""
     for col, text in cols:
         c = ws.cell(row=row, column=col, value=text)
         c.font = HDR_FONT
@@ -223,6 +233,7 @@ def header_row(ws, row, cols):
 
 
 def title_block(ws, title, subtitle, width_cols):
+    """Write the merged title and subtitle rows at the top of a worksheet, spanning width_cols columns."""
     ws.merge_cells(start_row=1, start_column=1, end_row=1,
                    end_column=width_cols)
     t = ws.cell(row=1, column=1, value=title)
@@ -241,6 +252,7 @@ def title_block(ws, title, subtitle, width_cols):
 # ---------------------------------------------------------------------------
 
 def build_disclosure(wb):
+    """Build the DISCLOSURE sheet: what the workbook is, the plain-text/no-encryption warning, the educational-only notice and formula provenance."""
     ws = wb.active
     ws.title = "DISCLOSURE"
     ws.sheet_properties.tabColor = "C0392B"
@@ -302,6 +314,7 @@ def build_disclosure(wb):
 
 
 def build_holdings(wb):
+    """Build the INPUT_Holdings sheet with the sample holdings as input cells, market-value formulas and a totals row."""
     ws = wb.create_sheet("INPUT_Holdings")
     ws.sheet_properties.tabColor = "1F4E5F"
     title_block(ws, "Holdings \u2014 inputs (SAMPLE data)",
@@ -343,6 +356,7 @@ def build_holdings(wb):
 
 
 def build_returns(wb):
+    """Build the RETURNS sheet with the sample monthly returns plus wealth-index, running-peak, drawdown and sorted-return helper columns."""
     ws = wb.create_sheet("RETURNS")
     ws.sheet_properties.tabColor = "2980B9"
     title_block(ws, "Monthly portfolio returns \u2014 SAMPLE data",
@@ -395,6 +409,7 @@ def build_returns(wb):
 
 
 def build_risk(wb):
+    """Build the RISK sheet: each engine risk metric as a spreadsheet formula over the RETURNS sheet, with its definition noted."""
     ws = wb.create_sheet("RISK")
     ws.sheet_properties.tabColor = "8E44AD"
     title_block(ws, "Risk metrics",
@@ -477,6 +492,7 @@ def build_risk(wb):
 
 
 def build_factors(wb):
+    """Build the FACTORS sheet: simplified exposure-times-return attribution with manual alpha and a total-explained row."""
     ws = wb.create_sheet("FACTORS")
     ws.sheet_properties.tabColor = "16A085"
     title_block(ws, "Factor attribution (simplified)",
@@ -520,6 +536,7 @@ def build_factors(wb):
 
 
 def build_scenarios(wb):
+    """Build the SCENARIOS sheet: asset-class allocations against the GFC, COVID and rate-shock profiles, with portfolio impact rows."""
     ws = wb.create_sheet("SCENARIOS")
     ws.sheet_properties.tabColor = "D35400"
     title_block(ws, "Scenario stress tests",
@@ -579,6 +596,7 @@ def build_scenarios(wb):
 
 
 def build_dashboard(wb):
+    """Build the DASHBOARD sheet: summary cards pulling live from the calculation sheets, plus a plain-language interpretation guide."""
     ws = wb.create_sheet("DASHBOARD")
     ws.sheet_properties.tabColor = "1F4E5F"
     title_block(ws, "Portfolio dashboard",
@@ -721,6 +739,7 @@ def inject_cached_values(xlsx_path):
 # ---------------------------------------------------------------------------
 
 def main():
+    """Regenerate the workbook from scratch (deleting any previous output), build all sheets, save it and inject cached formula values."""
     if os.path.exists(OUT):
         os.remove(OUT)  # idempotent: delete-and-regenerate
     wb = Workbook()

@@ -10,12 +10,15 @@ import { split, combine } from './oracle-lib/package/esm/index.js';
 import { splitSecret, recoverSecret } from './out/shamir.js';
 import { randomBytes, createHash } from 'node:crypto';
 
+/** Compare two byte sequences for equality by converting both to Buffers. */
 const eq = (a, b) => Buffer.from(a).equals(Buffer.from(b));
+/** Decode a PAE-SSS1 share value with this check's own independent parser, returning its index and payload bytes. */
 const decodeMy = (s) => {
   const m = /^PAE-SSS1-T(\d+)-N(\d+)-X(\d+)-([0-9A-F]+)$/.exec(s);
   if (!m) throw new Error('bad share: ' + s);
   return { x: parseInt(m[3], 10), y: Buffer.from(m[4], 'hex') };
 };
+/** Format a share value in the fixed T3-N5 form used by this cross-check. */
 const encodeMine = (x, yHex) =>
   `PAE-SSS1-T3-N5-X${String(x).padStart(2, '0')}-${yHex.toUpperCase()}`;
 

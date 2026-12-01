@@ -92,6 +92,7 @@ class EdgarAdapter:
     """Adapter for SEC EDGAR submissions and XBRL company facts."""
 
     def __init__(self, cache: DataCache | None = None) -> None:
+        """Create an SEC EDGAR adapter using the given cache, or a new default DataCache when none is supplied."""
         self._cache = cache or DataCache()
 
     def resolve_cik(self, ticker: str) -> int:
@@ -167,6 +168,7 @@ class EdgarAdapter:
 
 
 def _facts_to_dict(facts: CompanyFacts) -> dict[str, Any]:
+    """Serialise CompanyFacts into a plain JSON-ready dict, expanding each concept's fact points into end/value/form/filed entries."""
     return {
         "cik": facts.cik,
         "entity_name": facts.entity_name,
@@ -182,6 +184,7 @@ def _facts_to_dict(facts: CompanyFacts) -> dict[str, Any]:
 
 
 def _facts_from_dict(data: dict[str, Any]) -> CompanyFacts:
+    """Rebuild a CompanyFacts object from the plain dict produced by _facts_to_dict, applying defaults for missing entity, source, form and filed fields."""
     return CompanyFacts(
         cik=int(data["cik"]),
         entity_name=str(data.get("entity_name", "")),

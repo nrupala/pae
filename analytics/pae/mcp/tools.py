@@ -73,6 +73,7 @@ class PAETools:
     """The PAE toolset bound to one database and one engine URL."""
 
     def __init__(self, db: PAEDatabase, engine_url: str | None = None) -> None:
+        """Create the MCP/agent tool layer bound to the given PAE database, resolving the engine URL from the explicit value or the environment default."""
         self._db = db
         self._engine_url = resolve_engine_url(engine_url)
 

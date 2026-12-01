@@ -16,15 +16,18 @@
 class PaeDisclaimer extends HTMLElement {
   private shadow: ShadowRoot;
 
+  /** Create the disclaimer component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, render the disclaimer bar. */
   connectedCallback(): void {
     this.render();
   }
 
+  /** Render the fixed bottom disclaimer bar stating PAE is an educational analytics tool, not a financial advisor. */
   private render(): void {
     this.shadow.innerHTML = `
       <style>

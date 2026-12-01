@@ -29,11 +29,13 @@ type Theme = typeof VALID_THEMES[number];
 class PaeApp extends HTMLElement {
   private shadow: ShadowRoot;
 
+  /** Create the app shell element and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, initialise the theme, render the shell, set up hash routing and load the portfolio list. */
   connectedCallback(): void {
     this.initTheme();
     this.render();
@@ -41,6 +43,7 @@ class PaeApp extends HTMLElement {
     void this.loadPortfolios();
   }
 
+  /** Escape a value for safe interpolation into HTML, encoding ampersands, angle brackets and double quotes. */
   private esc(s: string): string {
     return s
       .replace(/&/g, '&amp;')

@@ -119,16 +119,19 @@ class PaeJournal extends HTMLElement {
   /** version_hash -> decoded content, filled by decodeVisible(). */
   private decoded = new Map<string, DecodedEntry>();
 
+  /** Create the journal component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, render the journal view and load its entries. */
   connectedCallback(): void {
     this.render();
     void this.loadEntries();
   }
 
+  /** Escape a value for safe interpolation into HTML, encoding ampersands, angle brackets and double quotes. */
   private esc(s: string): string {
     return s
       .replace(/&/g, '&amp;')

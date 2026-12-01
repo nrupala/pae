@@ -17,9 +17,11 @@ import {
   recoverKEKFromShares,
 } from './out/shamir.js';
 
+/** Encode bytes as a hex value for test comparisons. */
 const hex = (b) => Buffer.from(b).toString('hex');
 
 // Deterministic RNG seam: byte stream 0xA5, 0xA6, ... (mirrors kat-oracle.mjs).
+/** Provide the deterministic test randomness source: a byte stream counting up from 0xA5, mirroring the known-answer oracle. */
 const fixedRand = () => {
   let c = 0;
   return (n) => {

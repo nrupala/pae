@@ -108,6 +108,7 @@ class PAEDatabase:
     SCHEMA_VERSION = 2
 
     def __init__(self, db_path: str | Path = "pae.db") -> None:
+        """Create a database handle for the SQLite file at db_path (default pae.db); the connection itself opens lazily on first use."""
         self.db_path = Path(db_path)
         self._conn: sqlite3.Connection | None = None
 

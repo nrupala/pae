@@ -53,6 +53,7 @@ def fake_embed(texts: list[str]) -> list[list[float]]:
 
 
 def _chunk(text: str, themes: list[str], source: str = "test-doc") -> ingest.KnowledgeChunk:
+    """Build a KnowledgeChunk with a generated id, the test author and the given text, themes and source."""
     return ingest.KnowledgeChunk(
         chunk_id=ingest.generate_chunk_id(source, text),
         source=source,
@@ -79,6 +80,7 @@ BIAS_TEXT = (
 
 @pytest.fixture
 def chunks() -> list[ingest.KnowledgeChunk]:
+    """Provide the three sample knowledge chunks (risk, valuation, behavioural bias) used by the encryption tests."""
     return [
         _chunk(RISK_TEXT, ["risk"], source="risk-notes"),
         _chunk(VALUATION_TEXT, ["valuation"], source="valuation-notes"),
@@ -88,6 +90,7 @@ def chunks() -> list[ingest.KnowledgeChunk]:
 
 @pytest.fixture
 def db_path(tmp_path: Path) -> Path:
+    """Provide the temp path of the encrypted-store test database."""
     return tmp_path / "pke-enc.db"
 
 
@@ -128,6 +131,7 @@ def test_encrypted_keyword_search_roundtrip(chunks, db_path):
 
 
 def test_encrypted_get_chunk_roundtrip(chunks, db_path):
+    """Check a chunk stored under a data-encryption key reads back with its original text and source."""
     with KnowledgeStore(db_path, dek=DEK_A) as store:
         store.add_chunks(chunks, embed=False)
         chunk = store.get_chunk(chunks[1].chunk_id)
@@ -157,6 +161,7 @@ def test_encryption_does_not_change_ranking_or_scoring(chunks, db_path, tmp_path
 
 
 def test_retrieve_by_theme_encrypted(chunks, db_path):
+    """Check theme retrieval over an encrypted store returns the risk chunk with its decrypted text."""
     with KnowledgeStore(db_path, dek=DEK_A) as store:
         store.add_chunks(chunks, embed_fn=fake_embed)
         results = retrieve.retrieve_by_theme("risk", store=store, embed_fn=fake_embed)
@@ -243,6 +248,7 @@ def test_encrypted_row_without_dek_fails_loudly(chunks, db_path):
 
 
 def test_invalid_dek_length_rejected(db_path):
+    """Check a data-encryption key that is not exactly 32 bytes is rejected with ValueError."""
     with pytest.raises(ValueError, match="exactly 32 bytes"):
         KnowledgeStore(db_path, dek=b"too-short")
     with pytest.raises(ValueError, match="exactly 32 bytes"):
@@ -350,6 +356,7 @@ def test_no_dek_stores_cleartext_and_warns(chunks, db_path, caplog):
 
 
 def test_no_dek_keyword_fallback_unchanged(chunks, db_path):
+    """Check keyword search on an unencrypted store still ranks the bias chunk first for a bias query and returns its clear text."""
     with KnowledgeStore(db_path) as store:
         store.add_chunks(chunks, embed=False)
         scored = store.keyword_search("overconfidence bias checklist", top_k=3)

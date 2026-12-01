@@ -49,33 +49,39 @@ class PaeScenarios extends HTMLElement {
   private error: string = '';
   private loading: boolean = true;
 
+  /** Create the scenarios component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** Declare the attributes whose changes trigger attributeChangedCallback: only 'view'. */
   static get observedAttributes(): string[] {
     return ['view'];
   }
 
+  /** On a view attribute change, set the view to stress or montecarlo from the attribute, then render and reload data. */
   attributeChangedCallback(): void {
     this.view = this.getAttribute('view') === 'stress' ? 'stress' : 'montecarlo';
     this.render();
     void this.loadData();
   }
 
+  /** On connect, set the view from the view attribute (stress or montecarlo), then render and load data. */
   connectedCallback(): void {
     this.view = this.getAttribute('view') === 'stress' ? 'stress' : 'montecarlo';
     this.render();
     void this.loadData();
   }
 
+  /** Return the shell's shared selected portfolio id (not simply the first portfolio). */
   private async firstPortfolioId(): Promise<string> {
     // The shell's shared selection (portfolio-selection.ts) — before
     // Phase 3D this returned portfolios[0], the empty Default.
     return selectedPortfolioId();
   }
 
+  /** Load the current view's data for the selected portfolio: a 1000-path, 12-month Monte Carlo run, or the selected stress scenario. */
   private async loadData(): Promise<void> {
     this.loading = true;
     this.error = '';
@@ -106,6 +112,7 @@ class PaeScenarios extends HTMLElement {
     this.drawCharts();
   }
 
+  /** Run the currently selected stress scenario for a portfolio against the analytics API and store the response. */
   private async runStress(portfolioId: string): Promise<void> {
     const resp = await fetch(
       `${API_BASE}/api/v1/analytics/stress?portfolio_id=${encodeURIComponent(portfolioId)}&scenario=${encodeURIComponent(this.scenario)}`,
@@ -115,6 +122,7 @@ class PaeScenarios extends HTMLElement {
     this.stress = (await resp.json()) as StressResponse;
   }
 
+  /** Handle a stress-scenario selection change: store the scenario, rerun the stress test for the selected portfolio and re-render. */
   private onScenarioChange(ev: Event): void {
     const sel = ev.target as HTMLSelectElement;
     this.scenario = sel.value;
@@ -130,6 +138,7 @@ class PaeScenarios extends HTMLElement {
       });
   }
 
+  /** Render the scenarios view for the current state and view, and wire the scenario selector's change handler. */
   private render(): void {
     let content: string;
     if (this.loading) {
@@ -150,6 +159,7 @@ class PaeScenarios extends HTMLElement {
     sel?.addEventListener('change', (e) => this.onScenarioChange(e));
   }
 
+  /** Build the Monte Carlo HTML: simulation count, horizon and loss-probability cards plus the percentile fan chart. */
   private renderMonteCarlo(): string {
     if (!this.mc) {
       return `<div style="text-align:center;padding:var(--space-16);color:var(--text-secondary)">Import holdings to run simulations. <a href="#import">Go to Import</a></div>`;
@@ -170,6 +180,7 @@ class PaeScenarios extends HTMLElement {
       <div style="font-size:var(--font-size-xs);color:var(--text-tertiary)">Geometric Brownian motion, ${m.num_simulations.toLocaleString()} paths. Educational illustration — not a prediction. Not investment advice.</div>`;
   }
 
+  /** Build the stress-test HTML: scenario selector, portfolio impact card and the per-position impact chart and table. */
   private renderStress(): string {
     const options = SCENARIOS.map(s =>
       `<option value="${s.id}"${s.id === this.scenario ? ' selected' : ''}>${s.label}</option>`).join('');
@@ -206,6 +217,7 @@ class PaeScenarios extends HTMLElement {
     return body;
   }
 
+  /** Feed the Monte Carlo fan chart from the percentile bands, or the stress bar chart from per-position impacts, according to the current view. */
   private drawCharts(): void {
     if (this.view === 'montecarlo' && this.mc) {
       const n = this.mc.percentiles.p50.length;

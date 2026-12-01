@@ -27,6 +27,7 @@ DEK = b"\x07" * 32
 
 
 def _chunk(source: str, text: str, themes: list[str]) -> KnowledgeChunk:
+    """Build a KnowledgeChunk with a generated id, the test author and the given source, text and themes."""
     return KnowledgeChunk(
         chunk_id=generate_chunk_id(source, text),
         source=source,
@@ -38,6 +39,7 @@ def _chunk(source: str, text: str, themes: list[str]) -> KnowledgeChunk:
 
 
 def _seed(path: Path, dek: bytes | None = None) -> None:
+    """Seed a knowledge store at path (optionally encrypted with dek) with the two sample risk and tax chunks, then close it."""
     store = KnowledgeStore(path, dek=dek)
     try:
         store.add_chunks(
@@ -63,6 +65,7 @@ def _seed(path: Path, dek: bytes | None = None) -> None:
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
+    """Provide a TestClient whose knowledge store is a freshly seeded temp store, restoring the original PKE_PATH afterwards."""
     db_path = tmp_path_factory.mktemp("pae-kb") / "pae.db"
     os.environ["PAE_DB_PATH"] = str(db_path)
     from pae import server
@@ -79,6 +82,7 @@ def client(tmp_path_factory):
 
 
 def test_list_chunks_returns_seeded_notes(client: TestClient) -> None:
+    """Check the chunks endpoint lists both seeded notes with readable text, sources and themes."""
     resp = client.get("/api/v1/knowledge/chunks")
     assert resp.status_code == 200
     body = resp.json()
@@ -92,6 +96,7 @@ def test_list_chunks_returns_seeded_notes(client: TestClient) -> None:
 
 
 def test_search_finds_matching_note(client: TestClient) -> None:
+    """Check keyword search returns the tax note for a 'capital losses' query with a positive score."""
     resp = client.get("/api/v1/knowledge/search", params={"q": "capital losses"})
     assert resp.status_code == 200
     body = resp.json()
@@ -104,6 +109,7 @@ def test_search_finds_matching_note(client: TestClient) -> None:
 
 
 def test_search_no_match_is_empty_not_error(client: TestClient) -> None:
+    """Check a search with no matching note returns an empty result list, not an error."""
     resp = client.get("/api/v1/knowledge/search", params={"q": "zanzibar quilting"})
     assert resp.status_code == 200
     assert resp.json()["results"] == []
@@ -112,6 +118,7 @@ def test_search_no_match_is_empty_not_error(client: TestClient) -> None:
 def test_encrypted_base_lists_metadata_but_locks_text(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Check an encrypted store still lists chunk metadata while text is locked to None and search reports itself locked instead of erroring."""
     from pae import server
 
     pke_path = tmp_path / "pke-encrypted.db"
@@ -173,6 +180,7 @@ def test_cleartext_chunks_reported_for_cleartext_store(client: TestClient) -> No
 def test_cleartext_chunks_zero_for_encrypted_store(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Check the chunks endpoint reports zero cleartext chunks when the store is encrypted."""
     from pae import server
 
     pke_path = tmp_path / "pke-encrypted2.db"
@@ -185,6 +193,7 @@ def test_cleartext_chunks_zero_for_encrypted_store(
 
 
 def test_default_store_path_prefers_pae_home(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Check default_store_path prefers $PAE_HOME/data/pke.db and otherwise falls back to ~/.local/share/pae/pke.db."""
     from pae.pke.store import default_store_path
 
     monkeypatch.setenv("PAE_HOME", "/some/pae-home")
@@ -194,6 +203,7 @@ def test_default_store_path_prefers_pae_home(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_store_creates_missing_parent_directory(tmp_path: Path) -> None:
+    """Check opening a knowledge store creates missing parent directories for its database file."""
     deep = tmp_path / "fresh" / "data" / "pke.db"
     store = KnowledgeStore(deep)
     try:

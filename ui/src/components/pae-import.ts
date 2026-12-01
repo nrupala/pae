@@ -51,16 +51,19 @@ class PaeImport extends HTMLElement {
   private status: 'idle' | 'parsing' | 'previewing' | 'importing' | 'done' | 'error' = 'idle';
   private errorMsg: string = '';
 
+  /** Create the import component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, resolve the target portfolio id and render the import view. */
   connectedCallback(): void {
     this.loadPortfolioId();
     this.render();
   }
 
+  /** Resolve the shell's selected portfolio as the import target; a failure is deferred until the user actually tries to import. */
   private async loadPortfolioId(): Promise<void> {
     try {
       // Imports land in the shell's selected portfolio (shown in the
@@ -71,6 +74,7 @@ class PaeImport extends HTMLElement {
     }
   }
 
+  /** Handle dragover on the drop zone: prevent the default so a drop is allowed and add the drag-over highlight. */
   private handleDragOver(e: DragEvent): void {
     e.preventDefault();
     e.stopPropagation();
@@ -78,12 +82,14 @@ class PaeImport extends HTMLElement {
     zone?.classList.add('drag-over');
   }
 
+  /** Handle dragleave on the drop zone: prevent the default and remove the drag-over highlight. */
   private handleDragLeave(e: DragEvent): void {
     e.preventDefault();
     const zone = this.shadow.querySelector('.drop-zone');
     zone?.classList.remove('drag-over');
   }
 
+  /** Handle a file drop: prevent the default, clear the highlight, take the first dropped file and start parsing it. */
   private handleDrop(e: DragEvent): void {
     e.preventDefault();
     const zone = this.shadow.querySelector('.drop-zone');
@@ -95,6 +101,7 @@ class PaeImport extends HTMLElement {
     }
   }
 
+  /** Handle file-picker selection: take the first chosen file and start parsing it. */
   private handleFileSelect(e: Event): void {
     const input = e.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
@@ -103,6 +110,7 @@ class PaeImport extends HTMLElement {
     }
   }
 
+  /** Upload the selected file to the CSV import endpoint for a parse preview, moving the view to the previewing state, or record the parse error. */
   private async parseFile(): Promise<void> {
     if (!this.file || !this.portfolioId) {
       this.errorMsg = 'No file selected or no portfolio available';
@@ -138,6 +146,7 @@ class PaeImport extends HTMLElement {
     this.render();
   }
 
+  /** Post the selected file to the import-confirm endpoint for the current portfolio and mark the import done, or record the failure. */
   private async confirmImport(): Promise<void> {
     if (!this.file || !this.portfolioId) return;
 
@@ -167,6 +176,7 @@ class PaeImport extends HTMLElement {
     this.render();
   }
 
+  /** Clear the selected file, preview and error, and return the import view to its idle state. */
   private reset(): void {
     this.file = null;
     this.preview = null;
@@ -175,10 +185,12 @@ class PaeImport extends HTMLElement {
     this.render();
   }
 
+  /** Format a number with the en-CA locale and exactly two decimal places. */
   private fmt(n: number): string {
     return n.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  /** Render the import view for the current status: drop zone, parsing, preview table with warnings and errors, importing, done or error. */
   private render(): void {
     let content = '';
 

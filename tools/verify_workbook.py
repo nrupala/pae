@@ -51,6 +51,7 @@ def close(name, got, expected):
 
 
 def main():
+    """Verify the built workbook end to end: sheet inventory, holdings, risk, returns, factors, scenarios and dashboard formulas against Python mirrors, formula presence, Sheets compatibility and the disclosure text; exit non-zero on any failure."""
     global checks
     print("== PAE workbook verification ==")
     if not os.path.exists(XLSX):

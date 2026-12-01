@@ -59,6 +59,7 @@ RF_2 = 0.02
 
 
 def test_max_sharpe_two_asset_matches_hand_computation() -> None:
+    """Check the two-asset max-Sharpe mix uses the closed form and matches the hand-computed tangency weights."""
     result = optimize(["AAA", "BBB"], MU_2, COV_2, risk_free_rate=RF_2)
     expected = _hand_max_sharpe_2asset(MU_2, COV_2, RF_2)
     assert result.max_sharpe.method == "closed-form"
@@ -68,6 +69,7 @@ def test_max_sharpe_two_asset_matches_hand_computation() -> None:
 
 
 def test_min_variance_two_asset_matches_hand_computation() -> None:
+    """Check the two-asset minimum-variance mix uses the closed form and matches the hand-computed weights."""
     result = optimize(["AAA", "BBB"], MU_2, COV_2, risk_free_rate=RF_2)
     expected = _hand_min_variance_2asset(COV_2)
     assert result.min_variance.method == "closed-form"
@@ -79,18 +81,21 @@ def test_min_variance_two_asset_matches_hand_computation() -> None:
 
 
 def _assert_valid_mix(weights: list[float]) -> None:
+    """Assert an allocation mix is valid: weights non-negative, finite and summing to 1.0."""
     assert all(w >= -1e-9 for w in weights), weights
     assert math.isclose(sum(weights), 1.0, abs_tol=1e-9), weights
     assert all(math.isfinite(w) for w in weights), weights
 
 
 def _random_psd(rng: np.random.Generator, n: int) -> list[list[float]]:
+    """Build a random positive-semidefinite covariance matrix of size n as nested lists, for optimizer property tests."""
     a = rng.normal(0, 0.2, size=(n, n))
     cov = a @ a.T + np.eye(n) * 0.005
     return cov.tolist()
 
 
 def test_weights_sum_to_one_and_non_negative() -> None:
+    """Check across random problems that every mix and frontier point is a valid mix with finite metrics, and the optimality ordering between mixes holds."""
     rng = np.random.default_rng(7)
     for trial in range(6):
         n = int(rng.integers(2, 6))
@@ -119,6 +124,7 @@ def test_weights_sum_to_one_and_non_negative() -> None:
 
 
 def test_frontier_endpoints_match_min_variance_and_max_return() -> None:
+    """Check the efficient frontier starts exactly at the minimum-variance mix, ends at 100% in the highest-return asset, and has monotone non-decreasing returns."""
     mu = [0.04, 0.11, 0.07]
     cov = [
         [0.04, 0.008, 0.002],
@@ -142,6 +148,7 @@ def test_frontier_endpoints_match_min_variance_and_max_return() -> None:
 
 
 def test_risk_parity_equalizes_risk_contributions() -> None:
+    """Check the risk-parity mix gives each asset about one third of the total portfolio variance."""
     mu = [0.08, 0.06, 0.10]
     cov = [
         [0.04, 0.01, 0.005],
@@ -162,6 +169,7 @@ def test_risk_parity_equalizes_risk_contributions() -> None:
 
 def test_singular_covariance_is_regularized_not_crashed() -> None:
     # Perfectly correlated assets: singular covariance.
+    """Check a singular (perfectly correlated) covariance is regularized with a note instead of crashing, and all mixes stay valid."""
     mu = [0.08, 0.06]
     cov = [[0.04, 0.04], [0.04, 0.04]]
     result = optimize(["AAA", "BBB"], mu, cov, risk_free_rate=0.02)
@@ -174,12 +182,14 @@ def test_singular_covariance_is_regularized_not_crashed() -> None:
 
 
 def test_well_conditioned_covariance_is_not_regularized() -> None:
+    """Check a well-conditioned covariance is used as-is, with no regularization reported."""
     result = optimize(["AAA", "BBB"], MU_2, COV_2, risk_free_rate=RF_2)
     assert result.covariance_regularized is False
     assert result.regularization_amount == 0.0
 
 
 def test_single_holding() -> None:
+    """Check a single holding optimizes to weight 1.0 in every mix, with a one-point frontier."""
     result = optimize(["ONLY"], [0.07], [[0.04]], risk_free_rate=0.01)
     for mix in (result.max_sharpe, result.min_variance, result.risk_parity):
         assert mix.weights == [1.0]
@@ -192,6 +202,7 @@ def test_single_holding() -> None:
 
 def test_negative_expected_returns_falls_back_with_note() -> None:
     # No asset beats the risk-free rate: tangency undefined.
+    """Check that when no asset beats the risk-free rate the max-Sharpe mix falls back to the minimum-variance mix with an explanatory note."""
     result = optimize(
         ["A", "B"], [-0.02, -0.05], [[0.04, 0.01], [0.01, 0.0225]], risk_free_rate=0.0
     )
@@ -203,6 +214,7 @@ def test_negative_expected_returns_falls_back_with_note() -> None:
 
 
 def test_zero_variance_single_asset_sharpe_is_zero_not_nan() -> None:
+    """Check a zero-variance single asset yields Sharpe 0.0 (not NaN) with an explanatory note."""
     result = optimize(["CASH"], [0.02], [[0.0]], risk_free_rate=0.01)
     assert result.max_sharpe.volatility == pytest.approx(0.0)
     assert result.max_sharpe.sharpe_ratio == 0.0
@@ -210,6 +222,7 @@ def test_zero_variance_single_asset_sharpe_is_zero_not_nan() -> None:
 
 
 def test_asymmetric_covariance_is_symmetrized_with_note() -> None:
+    """Check an asymmetric covariance input is symmetrized with a note and still yields a valid max-Sharpe mix."""
     cov = [[0.04, 0.011], [0.009, 0.0225]]
     result = optimize(["A", "B"], MU_2, cov, risk_free_rate=RF_2)
     assert any("symmetrized" in note for note in result.notes)
@@ -217,6 +230,7 @@ def test_asymmetric_covariance_is_symmetrized_with_note() -> None:
 
 
 def test_validation_errors() -> None:
+    """Check optimize raises ValueError for empty inputs, mismatched lengths, non-square covariance, duplicate symbols, NaN values and too few frontier points."""
     with pytest.raises(ValueError, match="must not be empty"):
         optimize([], [], [])
     with pytest.raises(ValueError, match="one per symbol"):
@@ -232,6 +246,7 @@ def test_validation_errors() -> None:
 
 
 def test_holdings_to_inputs() -> None:
+    """Check holdings_to_inputs aligns series on their common tail and returns tail means and the sample covariance."""
     rows = [
         ("AAA", json.dumps([0.01, 0.02, -0.01, 0.03, 0.0, 0.015])),
         (
@@ -254,6 +269,7 @@ def test_holdings_to_inputs() -> None:
 
 
 def test_holdings_to_inputs_errors() -> None:
+    """Check holdings_to_inputs raises OptimizeError for unusable series and for fewer than two common return periods."""
     with pytest.raises(OptimizeError, match="usable return series"):
         holdings_to_inputs([("A", "not json"), ("B", json.dumps([]))])
     with pytest.raises(OptimizeError, match="at least 2 common return periods"):
@@ -261,6 +277,7 @@ def test_holdings_to_inputs_errors() -> None:
 
 
 def test_as_dict_shape() -> None:
+    """Check OptimizeResult.as_dict keys mixes by symbol with all metric fields, a frontier of the requested length and the regularization flag."""
     result = optimize(["AAA", "BBB"], MU_2, COV_2, risk_free_rate=RF_2, frontier_points=5)
     body = result.as_dict()
     assert body["symbols"] == ["AAA", "BBB"]
@@ -281,6 +298,7 @@ def test_as_dict_shape() -> None:
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory: Any) -> Any:
+    """Provide a TestClient for the app bound to a fresh temp database and an unreachable engine URL, on a loopback base URL."""
     db_path = tmp_path_factory.mktemp("pae-opt") / "pae.db"
     os.environ["PAE_DB_PATH"] = str(db_path)
     os.environ["PAE_ENGINE_URL"] = "http://127.0.0.1:9"  # unreachable, by design
@@ -295,6 +313,7 @@ def _seed_portfolio(client: TestClient) -> str:
     # Seed the database the app was bound to at import (pae.server.DB_PATH),
     # not the current env var: module-scoped fixtures in other test modules
     # may have imported pae.server first with their own tmp path.
+    """Seed the app's bound database with an OptTest portfolio holding three symbols with generated return series, and return the portfolio id."""
     from pae.server import DB_PATH
     from pae.storage.db import Holding, PAEDatabase, Portfolio
 
@@ -317,6 +336,7 @@ def _seed_portfolio(client: TestClient) -> str:
 
 
 def test_rest_optimize_explicit_inputs(client: TestClient) -> None:
+    """Check the optimize endpoint with explicit inputs returns the hand-computed weights, the requested frontier length and the disclosure."""
     resp = client.post(
         "/api/v1/analytics/optimize",
         json={
@@ -337,6 +357,7 @@ def test_rest_optimize_explicit_inputs(client: TestClient) -> None:
 
 
 def test_rest_optimize_portfolio_id(client: TestClient) -> None:
+    """Check the optimize endpoint by portfolio id returns mixes whose weights sum to 1.0 and the default 25-point frontier."""
     portfolio_id = _seed_portfolio(client)
     resp = client.post(
         "/api/v1/analytics/optimize",
@@ -355,6 +376,7 @@ def test_rest_optimize_portfolio_id(client: TestClient) -> None:
 
 
 def test_rest_optimize_bad_input_is_400(client: TestClient) -> None:
+    """Check the optimize endpoint returns 400 when expected_returns does not match the symbols and covariance."""
     resp = client.post(
         "/api/v1/analytics/optimize",
         json={
@@ -367,11 +389,13 @@ def test_rest_optimize_bad_input_is_400(client: TestClient) -> None:
 
 
 def test_rest_optimize_missing_inputs_is_400(client: TestClient) -> None:
+    """Check the optimize endpoint returns 400 when neither explicit inputs nor a portfolio id are given."""
     resp = client.post("/api/v1/analytics/optimize", json={})
     assert resp.status_code == 400
 
 
 def test_rest_optimize_unknown_portfolio_is_404(client: TestClient) -> None:
+    """Check the optimize endpoint returns 404 for an unknown portfolio id."""
     resp = client.post(
         "/api/v1/analytics/optimize",
         json={
@@ -382,10 +406,12 @@ def test_rest_optimize_unknown_portfolio_is_404(client: TestClient) -> None:
 
 
 def test_mcp_tool_registered() -> None:
+    """Check optimize_portfolio is registered in the MCP tool names."""
     assert "optimize_portfolio" in TOOL_NAMES
 
 
 def test_mcp_optimize_portfolio_explicit() -> None:
+    """Check the optimize_portfolio agent tool with explicit inputs returns the hand-computed max-Sharpe weight and a 25-point frontier."""
     import asyncio
 
     from pae.storage.db import PAEDatabase
@@ -411,6 +437,7 @@ def test_mcp_optimize_portfolio_explicit() -> None:
 
 
 def test_mcp_optimize_portfolio_bad_params() -> None:
+    """Check the optimize_portfolio agent tool reports bad parameters as a failed outcome without a traceback."""
     import asyncio
 
     from pae.storage.db import PAEDatabase

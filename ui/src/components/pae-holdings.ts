@@ -47,16 +47,19 @@ class PaeHoldings extends HTMLElement {
   private loading: boolean = true;
   private error: string = '';
 
+  /** Create the holdings component and attach its open shadow root. */
   constructor() {
     super();
     this.shadow = this.attachShadow({ mode: 'open' });
   }
 
+  /** On connect, render the holdings view and start loading its data. */
   connectedCallback(): void {
     this.render();
     void this.loadData();
   }
 
+  /** Escape a value for safe interpolation into HTML, encoding ampersands, angle brackets and double quotes. */
   private esc(s: string): string {
     return s
       .replace(/&/g, '&amp;')
